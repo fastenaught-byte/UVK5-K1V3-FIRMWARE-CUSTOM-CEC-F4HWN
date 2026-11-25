@@ -1,0 +1,2 @@
+# UVK5-K1V3-FIRMWARE-CUSTOM-CEC-F4HWN
+Fused CEC with F4HWN for the UV-K5 V3 and the UV-K1
