@@ -167,13 +167,16 @@
         {
             "name": "Fusion-CEC",
             "displayName": "Fusion + CEC",
-            "description": "Uses CEC's waterfall spectrum in place of Fusion's Spectrum module to fit internal flash.",
+            "description": "Uses Fusion's Spectrum module in place of CEC's waterfall spectrum; RX/TX logging is disabled to fit.",
             "inherits": "Fusion",
             "cacheVariables": {
                 "ENABLE_CEC": true,
                 "ENABLE_LTO": true,
-                "ENABLE_SPECTRUM": false,
+                "ENABLE_SPECTRUM": true,
+                "ENABLE_FEAT_F4HWN_RXTX_LOG": false,
+                "ENABLE_FEAT_F4HWN_RXTX_LOG_K5VIEWER": false,
                 "ENABLE_FEAT_F4HWN_SET_FNT": false,
+                "VERSION_STRING_2": "v7.1.0",
                 "EDITION_STRING": "Fusion+CEC",
                 "TARGET": "f4hwn.fusion-cec"
             }

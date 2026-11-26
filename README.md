@@ -441,52 +441,11 @@ the receiving radio must be restarted after a successful Flash clone.
   - Beacon,
   - ToneCall (launches the ToneCall overlay app).
 
-### CEC HF screen controls (Fusion-CEC)
+### Fusion-CEC variant
 
-From the normal VFO screen, press `0` to open the CEC HF screen. Press `EXIT`
-there to save the HF settings and return to the normal radio screen.
-
-The bottom row shows the five selectable settings: `BND`, `STP`, `LNA`, `BW`
-and `BFO`. `MENU` moves the highlight to the next setting and wraps from `BFO`
-back to `BND`.
-
-| Key | Action |
-| --- | --- |
-| `UP` / `DOWN` | Tune up or down by the currently selected frequency step. |
-| `*` | Move to the previous frequency-step value. |
-| `F` short press | Toggle `FM`/`AM`; in sideband modes cycle `LSB` → `USB` → `CW` → `LSB`. |
-| `F` long press (about 1.2 seconds) | From `FM`/`AM`, switch to `USB`; from `LSB`/`USB`/`CW`, switch to `AM`. |
-| `1` / `4` | In sideband/CW modes, adjust BFO by `+10` / `-10` Hz. |
-| `EXIT` | Save HF settings and leave the HF screen. During direct frequency entry, cancel the entry instead. |
-
-`SIDE1` and `SIDE2` adjust the highlighted setting:
-
-| Highlight | `SIDE1` | `SIDE2` |
-| --- | --- | --- |
-| `BND` | Next HF band | Previous HF band |
-| `STP` | Increase step | Decrease step |
-| `LNA` | Cycle to the next gain setting | Cycle to the next gain setting |
-| `BW` | Next filter bandwidth | Previous filter bandwidth |
-| `BFO` | Increase BFO by `5` Hz | Decrease BFO by `5` Hz |
-
-The frequency steps cycle through `1`, `5`, `10`, `50`, `100`, `500` and
-`1000` kHz. Filter bandwidths cycle through `1.2`, `2.2`, `3.0`, `4.0`, `0.5`
-and `1.0` kHz. The `LNA` setting cycles through attenuation values `0`, `1`,
-`5`, `15`, `26`, then `AGC`, and repeats.
-
-Press `0` while on the HF screen to open the band list. Keys `1`–`7` select
-the corresponding visible row. Press `0` to advance through the three pages;
-on the last page it closes the list. `EXIT` also closes the list without
-changing bands.
-
-For direct frequency entry, start with a digit other than `0`, `1` or `4`.
-After entry starts, all digits can be typed; the decimal point is inserted
-automatically. `0` opens the band list, while `1` and `4` adjust BFO when
-starting from the HF screen. `EXIT` cancels an incomplete entry.
-
-> [!NOTE]
-> In `FM` mode, pressing either side key currently returns from the HF screen.
-> Switch to `AM` or use the band list to change bands instead.
+This tree also provides the experimental Fusion-CEC build. See the dedicated
+[Fusion-CEC README](./README-CEC-FUSION.md) for its build instructions,
+HF controls, attribution and licensing notes.
 
 ### Reliability and optimization
 
