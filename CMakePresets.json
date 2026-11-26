@@ -176,7 +176,7 @@
                 "ENABLE_FEAT_F4HWN_RXTX_LOG": false,
                 "ENABLE_FEAT_F4HWN_RXTX_LOG_K5VIEWER": false,
                 "ENABLE_FEAT_F4HWN_SET_FNT": false,
-                "VERSION_STRING_2": "v7.1.0",
+                "VERSION_STRING_2": "v7.1.2",
                 "EDITION_STRING": "Fusion+CEC",
                 "TARGET": "f4hwn.fusion-cec"
             }

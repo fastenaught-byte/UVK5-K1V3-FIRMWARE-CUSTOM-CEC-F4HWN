@@ -24,6 +24,7 @@ uint8_t HF_DualWatch = 0;
 uint8_t HF_DualVol = 63;
 int currentBFO = 0;
 uint8_t currentBFOStep = 10;
+static uint8_t gFrequencyEntryFineDigit;
 
 
 /*
@@ -71,6 +72,7 @@ const char modeName [5][4] = {"FM", "AM", "LSB", "USB", "CW"};	//CW IS USB AND S
 #define MODE_LSB 2
 #define MODE_USB 3
 #define MODE_CW  4
+#define CEC_GREEN_LED_SIGNAL_THRESHOLD_DBUV 34u
 
 uint8_t NowMode = 0;	//0:FM, 1:AM, 2:LSB, 3:USB, 4: CW (USB - 1KHz)
 uint16_t CurrentFMFreq = 9310;
@@ -197,6 +199,12 @@ uint16_t CurrentFreqs[20];
 #define SI4735_RADIO_EEPROM 0x0F20
 void LoadSaveConfig(bool isLoad);
 
+static void CEC_Radio_SetStrongSignalLED(bool strongSignal)
+{
+	// The green LED GPIO is active-low.
+	BK4819_ToggleGpioOut(BK4819_GPIO6_PIN2_GREEN, !strongSignal);
+}
+
 int8_t CEC_FindBandIndex(uint16_t srcFreq)
 {
     for (int i = 0; i < 20; i++)
@@ -217,7 +225,9 @@ void CEC_Radio_DrawRSSI(bool _isDraw)
 	uint8_t RSSI;    //!<  RESP4 - Contains the current receive signal strength (0–127 dBμV).
 	uint8_t SNR;     //!<  RESP5 - Contains the current SNR metric (0–127 dB).
 */
-	uint8_t displayRSSI = dBuVToSignalLength15(SI4735_getCurrentRSSI()) ;	//MAX 20
+	uint8_t rssi = SI4735_getCurrentRSSI();
+	CEC_Radio_SetStrongSignalLED(rssi >= CEC_GREEN_LED_SIGNAL_THRESHOLD_DBUV);
+	uint8_t displayRSSI = dBuVToSignalLength15(rssi);	//MAX 20
 
 	sprintf(tmpBuff, "S%1u%c", displayRSSI < 10 ? displayRSSI : 9, displayRSSI < 10 ? ' ' : '+');
 	UI_PrintStringSmallNormal(tmpBuff, 0, 0, 3);
@@ -239,7 +249,7 @@ void CEC_Radio_DrawRSSI(bool _isDraw)
 		}
 	}
 
-	sprintf(tmpBuff, "RSSI %2ddBuV", SI4735_getCurrentRSSI());
+	sprintf(tmpBuff, "RSSI %2ddBuV", rssi);
 	CEC_DisplaySmallest(tmpBuff, 1, 33, false, true);
 
 	sprintf(tmpBuff, "SNR %2ddB", SI4735_getCurrentSNR());
@@ -362,7 +372,11 @@ void CEC_Radio_DrawScreen(void)
 
 	}
 
-	sprintf(tmpBuff, NowMode == MODE_FM ? "%4u.%02u" : "%3u.%03u", tmpFreq / freqScaleDiv, (tmpFreq) % freqScaleDiv);
+	const char *freqFormat = NowMode == MODE_FM ? "%4u.%02u" :
+	                         NowMode == MODE_AM ? "%3u.%03u" : "%3u.%03u%u";
+	sprintf(tmpBuff, freqFormat,
+	        tmpFreq / freqScaleDiv, (tmpFreq) % freqScaleDiv,
+	        gFrequencyEntryFineDigit);
     UI_DisplayFrequency(tmpBuff, 20, 1, false);
 	UI_PrintStringSmallNormal("Mhz", 105, 0, 2);
 	UI_PrintStringSmallNormal(modeName[NowMode], 1, 0, 2);
@@ -622,7 +636,10 @@ void SetSSBConfig()
 	SI4735_setAvcAmMaxGain(90); // Sets the maximum gain for automatic volume control on AM/SSB mode (from 12 to 90dB)
 	if (NowMode < 2)
 		return;
-	SI4735_setSSBBfo2(-currentBFO + (NowMode == 4 ? (CW_Tone * -10) : 0) );
+	const int16_t entryFineBFO = (int16_t)(gFrequencyEntryFineDigit * 100u *
+	                                  (NowMode == MODE_USB ? 1 : -1));
+	SI4735_setSSBBfo2(-currentBFO + entryFineBFO +
+	                  (NowMode == 4 ? (CW_Tone * -10) : 0) );
 	SI4735_setTuneFrequencyAntennaCapacitor(1); // Set antenna tuning capacitor for SW. 0 : auto, max for sw is 6143
 	SI4735_setAutomaticGainControl(disableAgc, currentAGCAtt);
 
@@ -644,6 +661,9 @@ void SetSSBConfig()
 void SetSI4735Mode(uint8_t newMode)
 {
 	//SendMixSignal();
+	if (newMode != NowMode) {
+		gFrequencyEntryFineDigit = 0;
+	}
 
 	if (newMode == 0)	//FM
 		SI4735_setFM(7000, 10800,  CurrentFMFreq, FMFreqStep);
@@ -916,6 +936,8 @@ void CEC_Radio_Work(void)
 		KEY_Code_t chkKey = GetKeyValue();
 		if (chkKey != KEY_INVALID)
 		{
+			const bool key1StartsFrequency =
+				chkKey == KEY_1 && NowMode != MODE_FM && CurrentFunctinIndex != 4;
 			BACKLIGHT_TurnOn();
 
 			if (chkKey == KEY_MENU)
@@ -981,6 +1003,7 @@ void CEC_Radio_Work(void)
 							SetSI4735Mode(swband[indexOffset + chkKey - 1].currentMode);
 							//}
 
+							gFrequencyEntryFineDigit = 0;
 							SI4735_setFrequency(CurrentFreqs[indexOffset + chkKey - 1]);  //swband[_newIndex].currentFreq);
 							isAutoSave = 1;
 							break;
@@ -1067,6 +1090,7 @@ void CEC_Radio_Work(void)
 
 					if (_newIndex != -1)
 					{
+						gFrequencyEntryFineDigit = 0;
 						SI4735_setFrequency(CurrentFreqs[_newIndex]);  //swband[_newIndex].currentFreq);
 						isAutoSave = 1;
 						//LoadSaveConfig(false);	//SAVE
@@ -1188,7 +1212,8 @@ void CEC_Radio_Work(void)
 				WaitKeyUp();
 			}
 			*/
-			else if (chkKey == KEY_1 || chkKey == KEY_4)
+			else if ((chkKey == KEY_1 || chkKey == KEY_4) &&
+			         !key1StartsFrequency)
 			{
       			currentBFO += currentBFOStep * (chkKey == KEY_4 ? -1 : 1 );
 				//SI4735_setSSBBfo2(currentBFO);
@@ -1198,6 +1223,7 @@ void CEC_Radio_Work(void)
 				keyPressTime = GetKeyPressTime(80);
 				SI4735_setVolume(HF_DualWatch ? HF_DualVol : 0);
 
+				CEC_Radio_SetStrongSignalLED(false);
 				if (! HF_DualWatch)
 				{
 					AUDIO_AudioPathOff();
@@ -1212,16 +1238,27 @@ void CEC_Radio_Work(void)
 				uint32_t _timeOutValue = millis10();
 				//28075//
 				//19532
-				uint8_t arFreq[7] = {"------"};
+				uint8_t arFreq[8] = {"------"};
 				uint8_t inputIndex = 0;
 				uint8_t isChanged = 1;
+				const bool isFM = NowMode == MODE_FM;
+				const uint8_t inputLength = isFM ? 6 : 7;
 
 				//uint8_t NowMode = 0;	//0:FM, 1:AM, 2:LSB, 3:USB, 4: CW (USB - 1KHz)
 				//arFreq[7]
-				if (NowMode == 0)
+				if (isFM)
 					arFreq[3] = '.';
 				else
+				{
 					arFreq[2] = '.';
+					arFreq[6] = '-';
+					arFreq[7] = '\0';
+					if (key1StartsFrequency) {
+						arFreq[0] = '0';
+						arFreq[1] = '1';
+						inputIndex = 3;
+					}
+				}
 
 				while(millis10() < (_timeOutValue + 1000))
 				{
@@ -1242,7 +1279,7 @@ void CEC_Radio_Work(void)
 					KEY_Code_t tmpKey = KEYBOARD_Poll();
 					if (tmpKey != KEY_INVALID)
 					{
-						if (tmpKey <= KEY_9)
+						if (tmpKey <= KEY_9 && inputIndex < inputLength)
 						{
 							if (arFreq[inputIndex] == '.')
 								inputIndex++;
@@ -1283,23 +1320,33 @@ void CEC_Radio_Work(void)
 						_timeOutValue = millis10();
 						isChanged = 1;
 
-						if (inputIndex == 6)	//Complete Input
+						if (inputIndex == inputLength)	//Complete Input
 						{
-							//7000, 10800
-							//uint8_t arFreq[7] = {"--.---"};
-							//memcpy(arFreq +2, arFreq + 3, 3);
-							//arFreq[5] = 0;
-							//64036
-							uint16_t textFreq = (arFreq[0] - '0') * 10000 + (arFreq[1] - '0') * 1000 + (arFreq[NowMode == 0 ? 2 : 3] - '0') * 100 + (arFreq[4] - '0') * 10 + (arFreq[5] - '0');
-							//uint16_t textFreq = (arFreq[0] - '0') * 10000 + (arFreq[1] - '0') * 1000;
-
-							//64056
-							/*
-							if (NowMode == 0)
-								textFreq += (arFreq[2] - '0') * 100 + (arFreq[4] - '0') * 10 + (arFreq[5] - '0');
-							else
-								textFreq += (arFreq[3] - '0') * 100 + (arFreq[4] - '0') * 10 + (arFreq[5] - '0');
-								*/
+							uint16_t textFreq;
+							if (isFM) {
+								textFreq = (arFreq[0] - '0') * 10000 +
+								           (arFreq[1] - '0') * 1000 +
+								           (arFreq[2] - '0') * 100 +
+								           (arFreq[4] - '0') * 10 +
+								           (arFreq[5] - '0');
+								gFrequencyEntryFineDigit = 0;
+							} else {
+								const uint32_t tenthsKHz =
+									(arFreq[0] - '0') * 100000u +
+									(arFreq[1] - '0') * 10000u +
+									(arFreq[3] - '0') * 1000u +
+									(arFreq[4] - '0') * 100u +
+									(arFreq[5] - '0') * 10u +
+									(arFreq[6] - '0');
+								textFreq = (uint16_t)(tenthsKHz / 10u);
+								gFrequencyEntryFineDigit =
+									(uint8_t)(tenthsKHz % 10u);
+								if (NowMode == MODE_AM) {
+									// AM tuning is limited to whole-kHz steps.
+									textFreq = (uint16_t)((tenthsKHz + 5u) / 10u);
+									gFrequencyEntryFineDigit = 0;
+								}
+							}
 
 							SI4735_setFrequency(textFreq);  //swband[_newIndex].currentFreq);
 							gAskToSave = 1;
