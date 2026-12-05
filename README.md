@@ -469,7 +469,7 @@ HF controls, attribution and licensing notes.
    * shortcut for scan-list assignment (long press `5 NOAA`)
    * scan-list toggle (long press `* Scan` while scanning)
    * configurable button function selectable from menu
-   * battery percentage/voltage on status bar, selectable from menu
+   * battery percentage or voltage on the status bar, selectable from menu (no battery icon)
    * longer backlight times
    * mic bar
    * RSSI s-meter

@@ -32,6 +32,7 @@
 #include "driver/keyboard.h"
 #include "driver/st7565.h"
 #include "external/printf/printf.h"
+#include "font.h"
 #include "functions.h"
 #include "fw_assets.h"
 #include "helper/battery.h"
@@ -70,21 +71,23 @@ void UI_DrawStatusBattery(uint8_t *line, char *str)
 static __attribute__((always_inline)) inline void UI_DrawStatusBattery(uint8_t *line, char *str)
 #endif
 {
-    unsigned int x = LCD_WIDTH - sizeof(BITMAP_BatteryLevel1);
-
-    UI_DrawBattery(line + x, gBatteryDisplayLevel, gLowBatteryBlink);
+    bool isPercentage = false;
 
     if (gSetting_battery_text == 1) {
         const uint16_t voltage = MIN(gBatteryVoltageAverage, 999);
         sprintf(str, "%u.%02u", voltage / 100, voltage % 100);
     } else if (gSetting_battery_text == 2) {
         sprintf(str, "%02u%%", BATTERY_VoltsToPercent(gBatteryVoltageAverage));
+        isPercentage = true;
     } else {
         return;
     }
 
-    x -= 7 * strlen(str);
-    UI_PrintStringSmallBufferNormal(str, line + x);
+    const unsigned int x = LCD_WIDTH - (FONT_SMALL_WIDTH + 1u) * strlen(str) - isPercentage;
+    if (isPercentage)
+        UI_PrintStringSmallBufferBold(str, line + x);
+    else
+        UI_PrintStringSmallBufferNormal(str, line + x);
 }
 
 void UI_DisplayStatus()
@@ -390,8 +393,7 @@ void UI_DisplayStatus()
     }
 #endif
 
-    if (gScreenToDisplay != DISPLAY_MAIN &&
-        gScreenToDisplay != DISPLAY_INVALID) {
+    if (gScreenToDisplay != DISPLAY_INVALID) {
         for (uint8_t x = 0; x < LCD_WIDTH; x++)
             line[x] = (uint8_t)~line[x];
     }
