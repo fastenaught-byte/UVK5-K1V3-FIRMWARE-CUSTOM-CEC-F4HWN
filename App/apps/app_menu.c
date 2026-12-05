@@ -32,7 +32,7 @@
 #include "k5viewer.h"
 #endif
 
-/* "F4HWN APPS" banner and the same thin separator used by the multiboot
+/* "CECHWN APPS" banner and the same thin separator used by the multiboot
  * selector.  Bit 3 leaves room for the selected-row capsule's top edge. */
 static void app_status_bar(void)
 {
@@ -40,7 +40,7 @@ static void app_status_bar(void)
 
     UI_StatusClear();
     UI_LoadText(text, sizeof(text), UI_TEXT_APP_TITLE);
-    GUI_DisplaySmallestInverse(text, 44, 0, true, true, 84);
+    GUI_DisplaySmallestInverse(text, 42, 0, true, true, 86);
 
     for (uint8_t x = 2u; x < LCD_WIDTH - 2u; x++)
         gFrameBuffer[0][x] |= 0x08u;

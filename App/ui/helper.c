@@ -46,7 +46,7 @@ static const char gUiText[UI_TEXT_COUNT][UI_TEXT_SIZE] FW_ASSET = {
     [UI_TEXT_SCANNER_FREQ_UNKNOWN] = "Freq:---.-----",
     [UI_TEXT_SCANNER_TONE_UNKNOWN] = "Tone:---",
     [UI_TEXT_SCANNER_TONE_NONE]    = "Tone:None",
-    [UI_TEXT_APP_TITLE]            = "F4HWN APPS",
+    [UI_TEXT_APP_TITLE]            = "CECHWN APPS",
     [UI_TEXT_APP_ERROR]            = "APP ERROR",
     [UI_TEXT_PRESS_ANY_KEY]        = "Press any key",
     [UI_TEXT_NO_APPS]              = "NO APPS",
@@ -132,11 +132,19 @@ void UI_PrintString(const char *pString, uint8_t Start, uint8_t End, uint8_t Lin
 {
     size_t i;
     size_t Length = strlen(pString);
+    uint8_t charWidth = Width;
+
+#ifdef ENABLE_FEAT_F4HWN_SET_FNT
+    if (font == FONT_VARIANT_MINECRAFT)
+        charWidth = FONT_SMALL_WIDTH + 1u;
+    else if (font == FONT_VARIANT_FONT14)
+        charWidth = FONT14_BIG_WIDTH;
+#endif
 
     if (End > Start)
     {
         const size_t available = (size_t)End - Start + 1u;
-        const size_t required = Length * Width;
+        const size_t required = Length * charWidth;
 
         if (available > required)
             Start += (available - required) / 2u;
@@ -144,7 +152,7 @@ void UI_PrintString(const char *pString, uint8_t Start, uint8_t End, uint8_t Lin
 
     for (i = 0; i < Length; i++)
     {
-        const unsigned int ofs   = (unsigned int)Start + (i * Width);
+        const unsigned int ofs   = (unsigned int)Start + (i * charWidth);
         if (pString[i] > ' ' && pString[i] < 127)
         {
             const unsigned int index = pString[i] - ' ' - 1;

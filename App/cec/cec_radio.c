@@ -201,8 +201,7 @@ void LoadSaveConfig(bool isLoad);
 
 static void CEC_Radio_SetStrongSignalLED(bool strongSignal)
 {
-	// The green LED GPIO is active-low.
-	BK4819_ToggleGpioOut(BK4819_GPIO6_PIN2_GREEN, !strongSignal);
+	BK4819_ToggleGpioOut(BK4819_GPIO6_PIN2_GREEN, strongSignal);
 }
 
 int8_t CEC_FindBandIndex(uint16_t srcFreq)
@@ -619,14 +618,15 @@ void SendMixSignal()
 
 void WaitMomentDisplay()
 {
-	const uint8_t start = 12;
-	const uint8_t width = 105;
-	memset(gFrameBuffer[1] + start, 0, width);
-	memset(gFrameBuffer[2] + start, 0, width);
+	const uint8_t boxStart = 10;
+	const uint8_t textStart = 12;
+	const uint8_t width = 107;
+	memset(gFrameBuffer[1] + boxStart, 0, width);
+	memset(gFrameBuffer[2] + boxStart, 0, width);
 
-	UI_PrintString("Please wait..", start, 0, 1, 8);
-	CEC_ReverseScreen(gFrameBuffer[1] + start, width);
-	CEC_ReverseScreen(gFrameBuffer[2] + start, width);
+	UI_PrintString("Please wait..", textStart, 0, 1, 8);
+	CEC_ReverseScreen(gFrameBuffer[1] + boxStart, width);
+	CEC_ReverseScreen(gFrameBuffer[2] + boxStart, width);
 	ST7565_BlitFullScreen();
 }
 

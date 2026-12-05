@@ -464,6 +464,18 @@ void FONT_DrawBigDigit(uint8_t font, uint8_t glyph, uint8_t *top, uint8_t *botto
         return;
 
 #ifdef ENABLE_FEAT_F4HWN_SET_FNT
+    if (font == FONT_VARIANT_FONT14)
+    {
+        FONT_DrawFont14BigDigit(glyph, top, bottom);
+        return;
+    }
+
+    if (font == FONT_VARIANT_MINECRAFT)
+    {
+        FONT_DrawMinecraftBigDigit(glyph, top, bottom);
+        return;
+    }
+
     font %= FONT_BIG_DIGITS_COUNT;      // discard the text-family part
     if (font == FONT_BIG_DIGITS_ORIGINAL)
     {
@@ -726,6 +738,20 @@ _Static_assert(sizeof(gFontSmallBoldFamilies) == sizeof(gFontSmallFamilies),
 
 const uint8_t *FONT_GetSmallFont(uint8_t variant, bool bold)
 {
+    if (variant == FONT_VARIANT_FONT14)
+    {
+#ifdef ENABLE_SMALL_BOLD
+        if (bold)
+            return (const uint8_t *)&gFont14SmallBold[1][0];
+#else
+        (void)bold;
+#endif
+        return (const uint8_t *)&gFont14Small[1][0];
+    }
+
+    if (variant == FONT_VARIANT_MINECRAFT)
+        return (const uint8_t *)gFontSmallMinecraft;
+
     uint8_t family = variant / FONT_BIG_DIGITS_COUNT;
 
     if (family >= FONT_TEXT_VARIANT_COUNT)

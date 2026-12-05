@@ -1,4 +1,22 @@
-# Fusion-CEC Release Notes
+# CECHWN Release Notes
+
+## v7.1.5
+
+- Updated the Apps and Multiboot banners to CECHWN.
+- Added a dotted separator between the dual-VFO panes.
+
+## v7.1.3
+
+- Re-enabled the F4HWN `SetFnt` font selector in CECHWN.
+- Added Minecraft as Font 13 (`MINECRAFT`) for small text, large labels and
+  frequency digits.
+- Added Font 14 (`FONT 14`) from the supplied font tables for small text,
+  large labels and frequency digits.
+- Disabled Fusion Full Watch and overlay stack-information diagnostics in the
+  CECHWN preset to preserve internal-flash capacity.
+- Corrected the green LED polarity so it illuminates at strong signal levels.
+- Renamed the firmware edition and build preset to CECHWN.
+- Added a CECHWN startup screen with an inverted version number.
 
 ## v7.1.2
 
@@ -20,6 +38,6 @@
 
 ## v7.1.0
 
-- Replaced the Fusion-CEC `F` + `5` waterfall with the F4HWN spectrum analyzer.
+- Replaced CEC's `F` + `5` waterfall with the F4HWN spectrum analyzer.
 - Added the graphical SI4735 signal meter and updated the HF startup message.
 - Updated the menu status-bar styling.

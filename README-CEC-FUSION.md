@@ -1,33 +1,35 @@
-# Fusion-CEC v7.1.2 for UV-K5 V3
+# CECHWN v7.1.5 for UV-K5 V3
 
-Fusion-CEC is an experimental F4HWN Fusion-based firmware build for the UV-K5
-V3. It combines Fusion features and its built-in spectrum analyzer with CEC's
-SI4735-based HF receiver. `F` + `5` opens the F4HWN spectrum analyzer instead
-of CEC's waterfall spectrum. It is intended for the UV-K5 V3/PY32F071 build in
-this source tree; verify the target before flashing.
+CECHWN is an experimental firmware build for the UV-K5 V3. It combines F4HWN
+Fusion features and its built-in spectrum analyzer with CEC's SI4735-based HF
+receiver. `F` + `5` opens the F4HWN spectrum analyzer instead of CEC's waterfall
+spectrum. It is intended for the UV-K5 V3/PY32F071 build in this source tree;
+verify the target before flashing.
 
 ## Build
 
-From this directory, configure and build the Fusion-CEC preset:
+From this directory, configure and build the CECHWN preset:
 
 ```sh
-cmake --preset Fusion-CEC
-cmake --build --preset Fusion-CEC --parallel
+cmake --preset CECHWN
+cmake --build --preset CECHWN --parallel
 ```
 
 On Windows, install CMake, Ninja, and the Arm GNU Toolchain, and make sure
 `cmake`, `ninja`, and `arm-none-eabi-gcc` are available on `PATH`. Then run
 `compile-windows.bat` from Command Prompt or PowerShell. The script configures
-and builds Fusion-CEC and checks for the firmware image.
+and builds CECHWN and checks for the firmware image.
 
 The firmware image is generated at:
 
 ```text
-build/Fusion-CEC/f4hwn.fusion-cec.bin
+build/CECHWN/f4hwn.cechwn.bin
 ```
 
 To fit both the CEC HF receiver and the F4HWN spectrum analyzer in internal
-flash, this preset disables the Fusion RX/TX logging feature.
+flash, this preset disables the Fusion RX/TX logging, Full Watch and overlay
+stack-information diagnostics. `SetFnt` remains available through the normal
+display settings menu.
 
 Back up the radio's calibration data before flashing. Use a firmware image
 built for your exact radio hardware.
@@ -69,7 +71,7 @@ built for your exact radio hardware.
   remainder with the BFO; AM rounds to the nearest 1 kHz because the SI4735
   AM tuner cannot tune in 100 Hz steps. FM entry is unchanged.
 
-See [RELEASE_NOTES.md](./RELEASE_NOTES.md) for changes in v7.1.2.
+See [RELEASE_NOTES.md](./RELEASE_NOTES.md) for changes in v7.1.5.
 
 > [!NOTE]
 > In `FM` mode, pressing either side key currently returns from the HF screen.
@@ -78,6 +80,13 @@ See [RELEASE_NOTES.md](./RELEASE_NOTES.md) for changes in v7.1.2.
 The signal meter uses the SI4735 RSSI reading; the numeric display reports
 `dBuV`, with SNR shown separately. The green LED turns on at 34 dBuV (S9) or
 stronger and turns off below that threshold.
+
+The CECHWN menu includes the Fusion `SetFnt` display setting. It changes both
+the small text font and the large frequency-digit font. The selection is saved
+in the active configuration bank. Font 13 uses the Minecraft typeface for
+small system text, large labels and frequency digits, and is labeled
+`MINECRAFT`. Font 14 uses the supplied custom glyph tables for small text,
+large labels and frequency digits, and is labeled `FONT 14`.
 
 ## Credits and licensing
 
@@ -89,7 +98,7 @@ This is a derivative firmware tree. Attribution:
   foundation and contributions.
 - [DualTachyon](https://github.com/DualTachyon/uv-k5-firmware) — original
   open-source UV-K5 firmware foundation.
-- `fastenaught-byte` — Fusion-CEC integration, porting and project-specific
+- `fastenaught-byte` — CECHWN integration, porting and project-specific
   HF changes.
 
 The project `LICENSE` identifies Apache License 2.0 for this firmware tree;

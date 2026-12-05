@@ -20,25 +20,25 @@ if errorlevel 1 (
     exit /b 1
 )
 
-echo Configuring Fusion-CEC...
-cmake --preset Fusion-CEC
+echo Configuring CECHWN...
+cmake --preset CECHWN
 if errorlevel 1 goto build_failed
 
-echo Building Fusion-CEC...
-cmake --build --preset Fusion-CEC --parallel
+echo Building CECHWN...
+cmake --build --preset CECHWN --parallel
 if errorlevel 1 goto build_failed
 
-if not exist "build\Fusion-CEC\f4hwn.fusion-cec.bin" (
+if not exist "build\CECHWN\f4hwn.cechwn.bin" (
     echo ERROR: Build completed but the expected firmware image was not generated.
     exit /b 1
 )
 
 echo.
 echo Build successful:
-echo %~dp0build\Fusion-CEC\f4hwn.fusion-cec.bin
+echo %~dp0build\CECHWN\f4hwn.cechwn.bin
 exit /b 0
 
 :build_failed
 echo.
-echo ERROR: Fusion-CEC build failed. Review the error output above.
+echo ERROR: CECHWN build failed. Review the error output above.
 exit /b 1

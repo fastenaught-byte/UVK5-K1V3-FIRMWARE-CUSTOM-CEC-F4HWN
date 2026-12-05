@@ -342,6 +342,8 @@ endif()
 # Optional font selector and its alternative font assets.
 enable_feature(ENABLE_FEAT_F4HWN_SET_FNT
     font_alt.c
+    font14.c
+    font_minecraft.c
 )
 if(ENABLE_FEAT_F4HWN_SET_FNT AND NOT ENABLE_FEAT_F4HWN_FW_ASSETS)
     message(FATAL_ERROR "ENABLE_FEAT_F4HWN_SET_FNT requires ENABLE_FEAT_F4HWN_FW_ASSETS.")

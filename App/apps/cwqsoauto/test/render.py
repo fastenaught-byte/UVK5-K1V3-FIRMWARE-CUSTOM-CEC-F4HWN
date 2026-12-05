@@ -127,7 +127,8 @@ test.write_text(code + renderer)
 exe = out / "render.exe"
 subprocess.run([os.environ.get("HOST_CC", "gcc"), "-std=c11", "-O1", "-Wall", "-Wextra",
                 "-DENABLE_FEAT_F4HWN_FW_ASSETS", "-DENABLE_FEAT_F4HWN_SET_FNT",
-                str(test), str(root / "App/font.c"), str(root / "App/font_alt.c"), "-o", str(exe)], check=True)
+                str(test), str(root / "App/font.c"), str(root / "App/font_alt.c"),
+                str(root / "App/font_minecraft.c"), "-o", str(exe)], check=True)
 subprocess.run([str(exe)], cwd=out, check=True)
 
 def png(path, pixels, scale=1):

@@ -13,6 +13,7 @@
 
 #ifdef ENABLE_FEAT_F4HWN_SET_FNT
 
+
 // Square, two-pixel-stroke family supplied for the third SetFnt style.
 // The eighth bit is retained for lowercase descenders.
 const uint8_t gFontSmallBlock[FONT_SMALL_GLYPH_COUNT][FONT_SMALL_WIDTH] FW_ASSET =
@@ -154,6 +155,18 @@ _Static_assert(sizeof(gFontBigSmallCaps) / sizeof(gFontBigSmallCaps[0]) == 26u,
 void FONT_DrawBigGlyphWithVariant(uint8_t variant, uint8_t glyph,
                                   uint8_t *top, uint8_t *bottom)
 {
+    if (variant == FONT_VARIANT_FONT14)
+    {
+        FONT_DrawFont14BigGlyph(glyph, top, bottom);
+        return;
+    }
+
+    if (variant == FONT_VARIANT_MINECRAFT)
+    {
+        FONT_DrawMinecraftBigGlyph(glyph, top, bottom);
+        return;
+    }
+
     const uint8_t family = variant / FONT_BIG_DIGITS_COUNT;
     const uint8_t first_lowercase = (uint8_t)('a' - ' ' - 1);
 

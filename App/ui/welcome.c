@@ -232,6 +232,22 @@ void UI_DisplayReleaseKeys(void)
     ST7565_BlitFullScreen();
 }
 
+#if defined(ENABLE_FEAT_F4HWN) && defined(ENABLE_CEC)
+static void UI_DisplayCECHWNSplash(void)
+{
+    const char *version_text = VERSION_STRING_2;
+    if (version_text[0] == 'v')
+        version_text++;
+
+    const uint8_t version_x =
+        (uint8_t)((LCD_WIDTH - strlen(version_text) * (FONT_SMALL_WIDTH + 1u)) / 2u);
+
+    UI_PrintStringSmallNormal(Edition, 0, LCD_WIDTH - 1u, 0);
+    UI_PrintStringSmallNormalInverse(version_text, version_x, 0, 3);
+    UI_PrintStringSmallNormal("Fastenaught-byte", 0, LCD_WIDTH - 1u, 5);
+}
+#endif
+
 void UI_DisplayWelcome(void)
 {
     UI_StatusClear();
@@ -261,6 +277,9 @@ void UI_DisplayWelcome(void)
     }
 #endif
     else {
+#if defined(ENABLE_FEAT_F4HWN) && defined(ENABLE_CEC)
+        UI_DisplayCECHWNSplash();
+#else
         char WelcomeString0[17];
         char WelcomeString1[17];
         char WelcomeString2[16];
@@ -369,6 +388,7 @@ void UI_DisplayWelcome(void)
 
 #else
         UI_PrintStringSmallNormal(Version, 0, 127, 6);
+#endif
 #endif
     }
 

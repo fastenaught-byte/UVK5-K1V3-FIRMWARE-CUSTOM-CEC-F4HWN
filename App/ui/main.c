@@ -2433,6 +2433,18 @@ void UI_DisplayMain(void)
         UI_PrintScanRangeCss(String, 2, 46, 6);
 #endif
 
+#ifdef ENABLE_FEAT_F4HWN
+    if (!isMainOnly())
+    {
+        // Framebuffer row 27 maps to display row 35, between the VFO panes.
+        for (uint8_t x = 0; x < LCD_WIDTH; x += 7u)
+        {
+            for (uint8_t dot = 0; dot < 5u && x + dot < LCD_WIDTH; dot++)
+                UI_DrawPixelBuffer(gFrameBuffer, x + dot, 27u, true);
+        }
+    }
+#endif
+
     if (center_line == CENTER_LINE_NONE)
     {   // we're free to use the middle line
 

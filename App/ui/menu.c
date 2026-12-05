@@ -70,7 +70,7 @@ _Static_assert(ARRAY_SIZE(MenuListId) == ARRAY_SIZE(MenuListName), "menu list ta
 const uint8_t FIRST_HIDDEN_MENU_ITEM = MENU_F_LOCK;
 
 #ifdef ENABLE_FEAT_F4HWN_SET_FNT
-static const char gSetFntLabels[][19] FW_ASSET =
+static const char gSetFntLabels[][24] FW_ASSET =
 {
     "NORMAL / TERMINUS",
     "NORMAL / ALT",
@@ -83,7 +83,9 @@ static const char gSetFntLabels[][19] FW_ASSET =
     "BLOCK / TERMINUS",
     "BLOCK / ALT",
     "BLOCK / 7 SEGMENT",
-    "BLOCK / ORIGINAL"
+    "BLOCK / ORIGINAL",
+    "MINECRAFT",
+    "FONT 14"
 };
 _Static_assert(ARRAY_SIZE(gSetFntLabels) == FONT_VARIANT_COUNT,
                "one SetFnt label per font variant");

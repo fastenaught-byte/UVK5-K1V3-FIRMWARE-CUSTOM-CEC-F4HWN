@@ -47,11 +47,18 @@ void FONT_DrawBigGlyph(uint8_t glyph, uint8_t *top, uint8_t *bottom);
         FONT_TEXT_VARIANT_COUNT
     } FontTextVariant_t;
 
-    #define FONT_VARIANT_COUNT       (FONT_BIG_DIGITS_COUNT * FONT_TEXT_VARIANT_COUNT)
+    #define FONT_VARIANT_MINECRAFT   (FONT_BIG_DIGITS_COUNT * FONT_TEXT_VARIANT_COUNT)
+    #define FONT_VARIANT_FONT14      (FONT_VARIANT_MINECRAFT + 1u)
+    #define FONT_VARIANT_COUNT       (FONT_VARIANT_FONT14 + 1u)
     #define FONT_VARIANT_DEFAULT     FONT_BIG_DIGITS_DEFAULT
+    #define FONT14_BIG_WIDTH         8u
 
     void FONT_DrawBigGlyphWithVariant(uint8_t variant, uint8_t glyph,
                                       uint8_t *top, uint8_t *bottom);
+    void FONT_DrawMinecraftBigGlyph(uint8_t glyph, uint8_t *top, uint8_t *bottom);
+    void FONT_DrawMinecraftBigDigit(uint8_t glyph, uint8_t *top, uint8_t *bottom);
+    void FONT_DrawFont14BigGlyph(uint8_t glyph, uint8_t *top, uint8_t *bottom);
+    void FONT_DrawFont14BigDigit(uint8_t glyph, uint8_t *top, uint8_t *bottom);
 #endif
 
 void FONT_DrawBigDigit(uint8_t font, uint8_t glyph, uint8_t *top, uint8_t *bottom);
@@ -72,8 +79,13 @@ extern const uint8_t gFont3x5[96][3];
     #ifdef ENABLE_FEAT_F4HWN_SET_FNT
         extern const uint8_t gFontSmallSmallCaps[FONT_SMALL_GLYPH_COUNT][FONT_SMALL_WIDTH];
         extern const uint8_t gFontSmallBlock[FONT_SMALL_GLYPH_COUNT][FONT_SMALL_WIDTH];
+        extern const uint8_t gFontSmallMinecraft[FONT_SMALL_GLYPH_COUNT][FONT_SMALL_WIDTH];
+        extern const uint8_t gFont14Big[95][16];
+        extern const uint8_t gFont14BigDigits[11][26];
+        extern const uint8_t gFont14Small[95][FONT_SMALL_WIDTH];
         #ifdef ENABLE_SMALL_BOLD
             extern const uint8_t gFontSmallBoldSmallCaps[FONT_SMALL_GLYPH_COUNT][FONT_SMALL_WIDTH];
+            extern const uint8_t gFont14SmallBold[95][FONT_SMALL_WIDTH];
         #endif
         const uint8_t *FONT_GetSmallFont(uint8_t variant, bool bold);
     #else

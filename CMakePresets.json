@@ -165,9 +165,9 @@
             }
         },
         {
-            "name": "Fusion-CEC",
-            "displayName": "Fusion + CEC",
-            "description": "Uses Fusion's Spectrum module in place of CEC's waterfall spectrum; RX/TX logging is disabled to fit.",
+            "name": "CECHWN",
+            "displayName": "CECHWN",
+            "description": "CECHWN combines F4HWN Fusion with CEC's SI4735 HF receiver; RX/TX logging is disabled to fit.",
             "inherits": "Fusion",
             "cacheVariables": {
                 "ENABLE_CEC": true,
@@ -175,10 +175,12 @@
                 "ENABLE_SPECTRUM": true,
                 "ENABLE_FEAT_F4HWN_RXTX_LOG": false,
                 "ENABLE_FEAT_F4HWN_RXTX_LOG_K5VIEWER": false,
-                "ENABLE_FEAT_F4HWN_SET_FNT": false,
-                "VERSION_STRING_2": "v7.1.2",
-                "EDITION_STRING": "Fusion+CEC",
-                "TARGET": "f4hwn.fusion-cec"
+                "ENABLE_FEAT_F4HWN_FULL_WATCH": false,
+                "ENABLE_FEAT_F4HWN_OVERLAY_INFO": false,
+                "ENABLE_FEAT_F4HWN_SET_FNT": true,
+                "VERSION_STRING_2": "v7.1.5",
+                "EDITION_STRING": "CECHWN",
+                "TARGET": "f4hwn.cechwn"
             }
         },
         {
@@ -220,8 +222,8 @@
             "configurePreset": "Fusion"
         },
         {
-            "name": "Fusion-CEC",
-            "configurePreset": "Fusion-CEC"
+            "name": "CECHWN",
+            "configurePreset": "CECHWN"
         },
         {
             "name": "Service",
