@@ -1,5 +1,6 @@
 # CECHWN v7.1.5 for UV-K5 V3
 <img width="3000" height="4000" alt="1796577673256" src="https://github.com/user-attachments/assets/8374cfeb-c663-4ab6-812b-10128cb3e84f" />
+<img width="3000" height="4000" alt="1796577673289" src="https://github.com/user-attachments/assets/613129c2-1571-40b8-b799-11bf1d36d1b0" />
 
 CECHWN is an experimental firmware build for the UV-K5 V3. It combines F4HWN
 Fusion features and its built-in spectrum analyzer with CEC's SI4735-based HF
