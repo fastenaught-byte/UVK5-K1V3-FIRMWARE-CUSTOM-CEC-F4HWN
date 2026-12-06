@@ -1,4 +1,4 @@
-# CECHWN v7.1.6 for UV-K5 V3
+# CECHWN v7.1.7 for UV-K5 V3
 <img width="3000" height="4000" alt="1796577673256" src="https://github.com/user-attachments/assets/8374cfeb-c663-4ab6-812b-10128cb3e84f" />
 <img width="3000" height="4000" alt="1796577673289" src="https://github.com/user-attachments/assets/613129c2-1571-40b8-b799-11bf1d36d1b0" />
 
@@ -80,7 +80,7 @@ built for your exact radio hardware.
   remainder with the BFO; AM rounds to the nearest 1 kHz because the SI4735
   AM tuner cannot tune in 100 Hz steps. FM entry is unchanged.
 
-See [RELEASE_NOTES.md](./RELEASE_NOTES.md) for changes in v7.1.6.
+See [RELEASE_NOTES.md](./RELEASE_NOTES.md) for changes in v7.1.7.
 
 > [!NOTE]
 > In `FM` mode, pressing either side key currently returns from the HF screen.

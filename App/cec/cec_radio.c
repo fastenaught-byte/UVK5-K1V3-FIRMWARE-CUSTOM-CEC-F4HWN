@@ -454,7 +454,7 @@ void CEC_Radio_DrawScreen(void)
 	        tmpFreq / freqScaleDiv, (tmpFreq) % freqScaleDiv,
 	        gFrequencyEntryFineDigit);
     UI_DisplayFrequency(tmpBuff, 20, 1, false);
-	UI_PrintStringSmallNormal("Mhz", 105, 0, 2);
+	UI_PrintStringSmallNormal("Mhz", NowMode >= 2 ? 114u : 105u, 0, 2);
 	UI_PrintStringSmallNormal(modeName[NowMode], 1, 0, 2);
 
 	uint8_t drawStepUnderLineX = 46;

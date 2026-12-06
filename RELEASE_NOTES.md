@@ -1,5 +1,10 @@
 # CECHWN Release Notes
 
+## v7.1.7
+
+- Moved the HF SSB/CW MHz label to make room for the additional 100 Hz
+  frequency digit.
+
 ## v7.1.6
 
 - Replaced the HF screen's `4` FT8 shortcut with the SI4735-compatible
