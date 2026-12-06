@@ -1311,6 +1311,17 @@ static void UI_FormatFrequency(uint32_t freq, char *buffer) {
     sprintf(buffer, "%3u.%05u", freq / 100000, freq % 100000);
 }
 
+static void UI_MAIN_DrawFrequencyUnit(uint8_t line)
+{
+#ifdef ENABLE_FEAT_F4HWN
+    const uint8_t y = (uint8_t)(line * 8u + 1u);
+    GUI_DisplaySmallest("MHz", LCD_WIDTH - 14u,
+                        y, false, true);
+#else
+    UI_PrintStringSmallNormal("MHz", LCD_WIDTH - 23u, 0, line);
+#endif
+}
+
 #ifdef ENABLE_FEAT_F4HWN_FULL_WATCH
 #define FULL_WATCH_ARROW_Y     25u
 #define FULL_WATCH_ARROW_WIDTH 16u
@@ -1876,6 +1887,7 @@ void UI_DisplayMain(void)
                 // show the frequency in the main font
                 UI_PrintString(String, 32, 0, line, 8);
             }
+            UI_MAIN_DrawFrequencyUnit((uint8_t)line);
 
             continue;
         }
@@ -1977,6 +1989,7 @@ void UI_DisplayMain(void)
                             UI_PrintString(String, 32, 0, line, 8);
                         }
 
+                        UI_MAIN_DrawFrequencyUnit((uint8_t)line);
                         break;
 
                     case MDF_CHANNEL:   // show the channel number
@@ -2034,6 +2047,7 @@ void UI_DisplayMain(void)
                                     // show the frequency in the main font
                                     UI_PrintString(String, 32, 0, line + 3, 8);
                                 }
+                                UI_MAIN_DrawFrequencyUnit((uint8_t)(line + 3u));
                             }
                             else
                             {
@@ -2067,6 +2081,8 @@ void UI_DisplayMain(void)
                     // show the frequency in the main font
                     UI_PrintString(String, 32, 0, line, 8);
                 }
+
+                UI_MAIN_DrawFrequencyUnit((uint8_t)line);
 
                 // show the channel symbols
                 const ChannelAttributes_t* att = MR_GetChannelAttributes(displayChannel);

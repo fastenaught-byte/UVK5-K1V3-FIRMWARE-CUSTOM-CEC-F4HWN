@@ -32,7 +32,6 @@
 #include "driver/keyboard.h"
 #include "driver/st7565.h"
 #include "external/printf/printf.h"
-#include "font.h"
 #include "functions.h"
 #include "fw_assets.h"
 #include "helper/battery.h"
@@ -49,6 +48,16 @@
 #include "ui/ui.h"
 #include "ui/status.h"
 
+static void UI_PrintStatusText(const char *text, uint8_t x, uint8_t *line)
+{
+#ifdef ENABLE_FEAT_F4HWN
+    (void)line;
+    GUI_DisplaySmallest(text, x + 1u, 1u, true, true);
+#else
+    UI_PrintStringSmallBufferNormal(text, line + x);
+#endif
+}
+
 #ifdef ENABLE_FEAT_F4HWN_RX_TX_TIMER
 #ifndef ENABLE_FEAT_F4HWN_DEBUG
 static void convertTime(uint8_t *line, uint8_t type) 
@@ -60,7 +69,7 @@ static void convertTime(uint8_t *line, uint8_t type)
 
     char str[6];
     sprintf(str, "%02u:%02u", m, s);
-    UI_PrintStringSmallBufferNormal(str, line);
+    UI_PrintStatusText(str, 0u, line);
 }
 #endif
 #endif
@@ -71,23 +80,21 @@ void UI_DrawStatusBattery(uint8_t *line, char *str)
 static __attribute__((always_inline)) inline void UI_DrawStatusBattery(uint8_t *line, char *str)
 #endif
 {
-    bool isPercentage = false;
-
     if (gSetting_battery_text == 1) {
         const uint16_t voltage = MIN(gBatteryVoltageAverage, 999);
         sprintf(str, "%u.%02u", voltage / 100, voltage % 100);
     } else if (gSetting_battery_text == 2) {
         sprintf(str, "%02u%%", BATTERY_VoltsToPercent(gBatteryVoltageAverage));
-        isPercentage = true;
     } else {
         return;
     }
 
-    const unsigned int x = LCD_WIDTH - (FONT_SMALL_WIDTH + 1u) * strlen(str) - isPercentage;
-    if (isPercentage)
-        UI_PrintStringSmallBufferBold(str, line + x);
-    else
-        UI_PrintStringSmallBufferNormal(str, line + x);
+#ifdef ENABLE_FEAT_F4HWN
+    const uint8_t x = (uint8_t)(LCD_WIDTH - strlen(str) * 4u - 1u);
+#else
+    const uint8_t x = (uint8_t)(LCD_WIDTH - strlen(str) * 7u);
+#endif
+    UI_PrintStatusText(str, x, line);
 }
 
 void UI_DisplayStatus()
@@ -146,6 +153,10 @@ void UI_DisplayStatus()
             const uint8_t bank = MB_GetActiveBank();
 
             if (bank < MB_BANK_COUNT) {
+#ifdef ENABLE_FEAT_F4HWN
+                char bankLabel[3] = {'C', bank == 0u ? 'M' : (char)('0' + bank), '\0'};
+                UI_PrintStatusText(bankLabel, (uint8_t)x, line);
+#else
                 FW_ASSETS_COPY(line + x, gFontConfigBank[0]);
                 if (bank == 0u) {
                     FW_ASSETS_COPY(line + x + sizeof(gFontConfigBank[0]),
@@ -153,14 +164,19 @@ void UI_DisplayStatus()
                 } else {
                     str[0] = (char)('0' + bank);
                     str[1] = '\0';
-                    UI_PrintStringSmallBufferNormal(str, line + x + 6u);
+                    UI_PrintStatusText(str, (uint8_t)(x + 6u), line);
                 }
+#endif
             }
         }
 #else
         // Power Save indicator
         if (gCurrentFunction == FUNCTION_POWER_SAVE) {
+#ifdef ENABLE_FEAT_F4HWN
+            UI_PrintStatusText("PS", (uint8_t)x, line);
+#else
             FW_ASSETS_COPY(line + x, gFontPowerSave);
+#endif
         }
 #endif
     }
@@ -241,7 +257,7 @@ void UI_DisplayStatus()
         // Only for debug
 
         sprintf(str, "%d", gDebug);
-        UI_PrintStringSmallBufferNormal(str, line + x + 1);
+        UI_PrintStatusText(str, (uint8_t)(x + 1u), line);
         x += 16;
     #else
         #ifdef ENABLE_VOICE
@@ -260,6 +276,37 @@ void UI_DisplayStatus()
                 size_t sSize = 0;
                 uint8_t sOff = 0;
 
+#ifdef ENABLE_FEAT_F4HWN
+                const char *modeText = NULL;
+                const uint8_t xb = gEeprom.CROSS_BAND_RX_TX != CROSS_BAND_OFF;
+
+#ifdef ENABLE_FEAT_F4HWN_RESCUE_OPS
+                if (gEeprom.MENU_LOCK) {
+                    modeText = "RO";
+                } else
+#endif
+                if (gEeprom.DUAL_WATCH != DUAL_WATCH_OFF) {
+                    if (gDualWatchActive) {
+#ifdef ENABLE_FEAT_F4HWN_FULL_WATCH
+                        if (gEeprom.DUAL_WATCH == DUAL_WATCH_FULL)
+                            modeText = xb ? "FW" : "FR";
+                        else
+#endif
+                            modeText = xb ? "DW" : "DR";
+                    } else {
+                        src = gFontHold;
+                        sOff = 1u;
+                        sSize = sizeof(gFontHold);
+                    }
+                } else {
+                    modeText = xb ? "XB" : "MO";
+                }
+
+                if (modeText != NULL)
+                    UI_PrintStatusText(modeText, (uint8_t)(x - 1u), line);
+                else if (src != NULL)
+                    FW_ASSETS_Read(src, modeLine + sOff, sSize);
+#else
                 #ifdef ENABLE_FEAT_F4HWN_RESCUE_OPS
                     if (gEeprom.MENU_LOCK) {
                         src = gFontRO;
@@ -292,6 +339,7 @@ void UI_DisplayStatus()
 
                 if (src != NULL)
                     FW_ASSETS_Read(src, modeLine + sOff, sSize);
+#endif
             }
         }
         x += 17u;
@@ -313,11 +361,8 @@ void UI_DisplayStatus()
 #ifdef ENABLE_FEAT_F4HWN
     // PTT indicator
     if(!gAirCopyBootMode) {
-        const void *src = gSetting_set_ptt_session
-                        ? (const void *)gFontPttOnePush
-                        : (const void *)gFontPttClassic;
-
-        FW_ASSETS_Read(src, line + x, sizeof(gFontPttClassic));
+        UI_PrintStatusText(gSetting_set_ptt_session ? "OP" : "CL",
+                           (uint8_t)x, line);
         x1 = x + sizeof(gFontPttClassic) + 1u;
     }
     x += sizeof(gFontPttClassic) + 5u;
@@ -389,7 +434,7 @@ void UI_DisplayStatus()
 
         // Clear through the last pixel of the three-letter receiver-mode bitmap.
         memset(line, 0, 36u);
-        GUI_DisplaySmallest(text, 2, 0, true, true);
+        GUI_DisplaySmallest(text, 2, 1, true, true);
     }
 #endif
 

@@ -251,6 +251,7 @@ extern volatile uint32_t timeIncVal;
 void CECTimer0Enable(uint8_t timeerType);
 void CECTimer0Disable();
 void DigitalModeStart(uint8_t startMode);
+void DigitalModeStartHF(uint32_t frequency);
 
 //APRS
 void CEC_GPSToAPRS(char * _gpsSTR, bool _isLat);

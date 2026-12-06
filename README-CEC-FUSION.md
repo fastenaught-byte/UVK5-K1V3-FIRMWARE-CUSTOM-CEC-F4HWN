@@ -57,15 +57,18 @@ built for your exact radio hardware.
 - Bandwidth values cycle through `1.2`, `2.2`, `3.0`, `4.0`, `0.5` and
   `1.0` kHz. LNA cycles through attenuation `0`, `1`, `5`, `15`, `26`, then
   `AGC`.
-- `1` / `4` adjust BFO by +10 / -10 Hz in sideband/CW modes.
+- `4` opens FT8 decoding for the current HF receiver frequency. The SI4735
+  stays tuned to that frequency; `EXIT` returns to the HF screen. This is
+  receive-only and does not retune or transmit through the normal VFO.
+  `1` adjusts BFO by +10 Hz where BFO adjustment is available.
 - `0` opens the HF band list. `1`–`7` select the visible row; `0` advances
   pages and closes the list after the final page. `EXIT` closes it.
 - Direct frequency entry starts with `2`, `3` or `5`–`9`; after it starts, all
   digits can be entered. In AM/SSB/CW, press `1` (when the BFO field is not
   selected) to start a sub-10 MHz entry such as `01.3854`, then enter the
   remaining digits. The decimal point is inserted automatically, and `EXIT`
-  cancels an incomplete entry. `0` opens the band list; `1` / `4` adjust BFO
-  on FM or when the BFO field is selected.
+  cancels an incomplete entry. `0` opens the band list; `1` adjusts BFO on FM
+  or when the BFO field is selected.
 - AM and SSB/CW entry accepts one additional digit after the decimal point
   (for example, enter `01.3854` for 1.3854 MHz). SSB/CW applies the 100 Hz
   remainder with the BFO; AM rounds to the nearest 1 kHz because the SI4735

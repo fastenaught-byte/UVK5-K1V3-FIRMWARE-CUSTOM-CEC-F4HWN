@@ -1067,6 +1067,14 @@ void CEC_Radio_Work(void)
 				//WaitKeyUp();
 				isNeedKeyUpCheck = true;
 			}
+			else if (chkKey == KEY_4)
+			{
+				const uint32_t frequency = (uint32_t)SI4735_getFrequency() *
+				                           (NowMode == MODE_FM ? 1000u : 100u);
+				DigitalModeStartHF(frequency);
+				gAskToSave = true;
+				isNeedKeyUpCheck = true;
+			}
 			else if (chkKey == KEY_SIDE1 || chkKey == KEY_SIDE2)
 			{
 				//UP 1Mhz

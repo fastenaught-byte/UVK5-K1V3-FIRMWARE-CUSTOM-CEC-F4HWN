@@ -568,6 +568,7 @@ uint16_t CRC_Calculate(const void *pBuffer, uint16_t Size);
 
 //uint8_t DigitalModeType = 0x01; //1:APRS, 2:FT8, 3:SignalGenerator for HFBAND, 4 : Realtime Spectrum, 5 : CW Decoder 
 uint8_t IsFT8Mode = 0; //1:APRS, 2:FT8, 3:SignalGenerator for HFBAND, 4 : Realtime Spectrum, 5 : CW Decoder 
+static bool DigitalModeHFReceiveOnly;
 
 //CallType : 0 : Main, 1: DititalMode
 uint8_t ProcessRemoteControl(int _callType)
@@ -582,6 +583,12 @@ uint8_t ProcessRemoteControl(int _callType)
         uint8_t * tmpBuff = &CommBuff[StartIndex];
         uint8_t cmd1      = tmpBuff[CEC_PROTOCOL_CMD_TYPE];
         uint16_t cmdLength = (uint16_t)((tmpBuff[CEC_PROTOCOL_CMD_LENGTH + 1] << 8) + tmpBuff[CEC_PROTOCOL_CMD_LENGTH]);    //tmpBuff[CEC_PROTOCOL_CMD_LENGTH]; 
+
+        if (DigitalModeHFReceiveOnly && _callType == 1 &&
+            (cmd1 == 0x31 || cmd1 == 0x32 || cmd1 == 0x35))
+        {
+            return 0;
+        }
 
         if (cmdLength == 0)
         {
@@ -799,11 +806,12 @@ uint8_t ProcessRemoteControl(int _callType)
 
 }
 
-void DigitalModeStart(uint8_t startMode)
+static void DigitalModeStartInternal(uint8_t startMode, uint32_t frequency, bool hfReceiveOnly)
 {
 //    return;
   uint8_t needDisplay = 1;
   nowMode = startMode;
+  DigitalModeHFReceiveOnly = hfReceiveOnly;
   //TX Start at Main Screen
   //if (gScreenToDisplay != DISPLAY_MAIN )
   // return;
@@ -858,13 +866,14 @@ void DigitalModeStart(uint8_t startMode)
 
 
   //int beforeMode = gTxVfo->Modulation;
-  digitBeforeFreq = gTxVfo->freq_config_RX.Frequency;
+  const uint32_t originalVfoFreq = gTxVfo->freq_config_RX.Frequency;
+  digitBeforeFreq = hfReceiveOnly ? frequency : originalVfoFreq;
   
-  if (digitBeforeFreq < 2900000)
+  if (!hfReceiveOnly && digitBeforeFreq < 2900000)
       wsprBandIndex = 0;
-  else if (gTxVfo->Band == BAND1_50MHz)
+  else if (!hfReceiveOnly && gTxVfo->Band == BAND1_50MHz)
       wsprBandIndex = 1;
-  else
+  else if (!hfReceiveOnly)
       wsprBandIndex = 2;
 
   //WSPR SEND MODE
@@ -914,7 +923,7 @@ void DigitalModeStart(uint8_t startMode)
 
    //Change Set Frequency from Remote  (2024.05.21)
     //BasicFreq = FT8BandFreq[wsprBandIndex];
-    BasicFreq = digitBeforeFreq;    //Default : VFO Frequency 
+    BasicFreq = hfReceiveOnly ? frequency : digitBeforeFreq;
 
     //BasicFreq = 14412000;0021
    //BasicFreq = 14417400;
@@ -959,7 +968,8 @@ void DigitalModeStart(uint8_t startMode)
         {
             needDisplay = 0;
             DisplayDigitalMode();
-            SetReceiveStart();
+            if (!hfReceiveOnly)
+                SetReceiveStart();
             CEC_WaitKeyRelease();
         }
 
@@ -1005,7 +1015,8 @@ void DigitalModeStart(uint8_t startMode)
                         delay(500);
                     }
                     */
-                    CEC_SendRemoteData(0x21, 200 + aKey, 0x02, 0, 0);   //press
+                    if (!hfReceiveOnly || (aKey != KEY_F && aKey != KEY_PTT))
+                        CEC_SendRemoteData(0x21, 200 + aKey, 0x02, 0, 0);   //press
                     //delay(50);
                 }
             }
@@ -1035,16 +1046,18 @@ void DigitalModeStart(uint8_t startMode)
 
 
 //Restore
+  if (!hfReceiveOnly)
+  {
     BK4819_WriteRegister(0x40, 0x4D0 | (0x01U << BK4819_REG_40_SHIFT_ENABLE_DEVIATION));
     //gTxVfo->Modulation = beforeMode;
-    gTxVfo->freq_config_RX.Frequency = digitBeforeFreq;
-	RADIO_SelectVfos();
-	gUpdateStatus   = true;
-
+    gTxVfo->freq_config_RX.Frequency = originalVfoFreq;
+    RADIO_SelectVfos();
+    gUpdateStatus   = true;
 #ifdef ENABLE_NOAA
-	RADIO_ConfigureNOAA();
+    RADIO_ConfigureNOAA();
 #endif
-	RADIO_SetupRegisters(true);
+    RADIO_SetupRegisters(true);
+  }
 
   //BackLightBlink(1);
   //RADIO_SetupRegisters(false);
@@ -1052,6 +1065,17 @@ void DigitalModeStart(uint8_t startMode)
   CEC_SendRemoteData(0x21, CEC_CMD_REBOOT, 0, 0, 0);
   //SendCommand(CEC_CMD_REBOOT, 0); //  
   IsFT8Mode = 0;
+  DigitalModeHFReceiveOnly = false;
+}
+
+void DigitalModeStart(uint8_t startMode)
+{
+    DigitalModeStartInternal(startMode, gTxVfo->freq_config_RX.Frequency, false);
+}
+
+void DigitalModeStartHF(uint32_t frequency)
+{
+    DigitalModeStartInternal(0, frequency, true);
 }
 
 /*
