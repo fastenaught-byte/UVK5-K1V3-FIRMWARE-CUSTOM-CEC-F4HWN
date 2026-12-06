@@ -453,9 +453,18 @@ void CEC_Radio_DrawScreen(void)
 	sprintf(tmpBuff, freqFormat,
 	        tmpFreq / freqScaleDiv, (tmpFreq) % freqScaleDiv,
 	        gFrequencyEntryFineDigit);
-    UI_DisplayFrequency(tmpBuff, 20, 1, false);
-	UI_PrintStringSmallNormal("Mhz", NowMode >= 2 ? 114u : 105u, 0, 2);
-	UI_PrintStringSmallNormal(modeName[NowMode], 1, 0, 2);
+	const bool isSideband = NowMode >= 2u;
+	UI_DisplayFrequency(tmpBuff, isSideband ? 7u : 20u, 1, false);
+	if (isSideband)
+	{
+		CEC_DisplaySmallest("Mhz", 101, 17, false, true);
+		CEC_DisplaySmallest(modeName[NowMode], 114, 17, false, true);
+	}
+	else
+	{
+		UI_PrintStringSmallNormal("Mhz", 105, 0, 2);
+		UI_PrintStringSmallNormal(modeName[NowMode], 1, 0, 2);
+	}
 
 	uint8_t drawStepUnderLineX = 46;
 	/*

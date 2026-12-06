@@ -2,8 +2,8 @@
 
 ## v7.1.7
 
-- Moved the HF SSB/CW MHz label to make room for the additional 100 Hz
-  frequency digit.
+- Shifted the HF SSB/CW frequency display left and repositioned its labels so
+  the additional 100 Hz digit fits without overlap.
 
 ## v7.1.6
 
