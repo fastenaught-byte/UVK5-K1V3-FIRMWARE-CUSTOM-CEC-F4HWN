@@ -19,7 +19,8 @@
  *
  * The BK4829 cannot demodulate SSB/CW into an audio sidetone. This app follows
  * the corrected RSSI envelope instead, so it decodes a nearby A1A transmitter
- * without relying on the noisy FM audio path.
+ * without relying on the noisy FM audio path. API level 5 also lets the HF
+ * screen use the SI4735 RSSI envelope without retuning the BK4829.
  */
 
 #include <stdbool.h>
@@ -103,7 +104,7 @@ static struct {
     const app_api_t *A;
     const char *morse;
     bool running, down, candidate, fArm, redraw, follow, keyRedraw, morseRedraw;
-    bool help;
+    bool help, hfMode;
     bool agc, speaker;
     bool linePending;
     uint8_t prevKey, margin, gapStage, sampleIndex;
@@ -118,6 +119,24 @@ static struct {
 } g;
 
 #define A (g.A)
+
+static int16_t currentRssiDbm(void)
+{
+    return g.hfMode ? A->hf_rssi_dbm() : A->rssi_dbm();
+}
+
+static uint32_t currentFrequency(void)
+{
+    return g.hfMode ? A->hf_rx_freq() : A->rx_freq();
+}
+
+static void setSpeaker(bool on)
+{
+    if (g.hfMode)
+        A->hf_volume(on);
+    else
+        A->audio_path(on);
+}
 
 static int32_t divPow2(int32_t value, uint8_t shift)
 {
@@ -379,7 +398,7 @@ static void acceptEdge(bool down, uint32_t at)
 
 static void sample(uint32_t now)
 {
-    const int16_t rawRssi = A->rssi_dbm();
+    const int16_t rawRssi = currentRssiDbm();
     g.samples[g.sampleIndex] = rawRssi;
     if (++g.sampleIndex >= 3u)
         g.sampleIndex = 0u;
@@ -429,7 +448,7 @@ static void drawStatus(const char *ui)
     a->status_clear();
     a->print_inverse(ui + T_TITLE, 2u, 0u, true, true,
                      (uint8_t)(2u + T_TITLE_CHARS * 4u));
-    if (g.agc)
+    if (g.hfMode ? A->hf_agc_enabled() : g.agc)
         asset(BMP_AGC, status + AGC_X, BMP_AGC_LEN);
     unsigned marks = 0u;
     if (g.top)
@@ -522,7 +541,11 @@ static void drawCapsules(const char *labels, bool blit)
     *out = '\0';
     tag(line, LEFT_CAPS_X, CAPS_LINE + 1u, LEFT_CAPS_END);
 
-    out = putCalibration(put(line, labels + T_XTAL - T_RSSI));
+    out = put(line, labels + T_XTAL - T_RSSI);
+    if (g.hfMode)
+        out = put(out, "N/A");
+    else
+        out = putCalibration(out);
     *out = '\0';
     tag(line, RIGHT_CAPS_X, CAPS_LINE + 1u, RIGHT_CAPS_END);
 
@@ -541,7 +564,7 @@ static void drawCapsules(const char *labels, bool blit)
 
     /* Match Beacon: RX frequency in 10 Hz units, shown as MHz with five
      * decimals and right-aligned in the normal font. */
-    char *const end = putu(line, a->rx_freq());
+    char *const end = putu(line, currentFrequency());
     char *point = end;
     point[1] = '\0';
     for (uint8_t i = 0u; i < 5u; i++, point--)
@@ -568,7 +591,11 @@ static void drawHelp(const char *ui)
     a->draw_battery();
     /* T_HELP_KEYS: the left column (lines 1 to 6), then the right one. */
     for (uint8_t i = 0u; i < 12u; i++) {
-        asset((uint16_t)(T_HELP_KEYS + i * T_HELP_KEYS_STRIDE), text, TEXT_MAX);
+        if (g.hfMode && i == 5u) {
+            *put(text, "6 XTAL N/A") = '\0';
+        } else {
+            asset((uint16_t)(T_HELP_KEYS + i * T_HELP_KEYS_STRIDE), text, TEXT_MAX);
+        }
         if (text[0]) {
             const bool right = i >= 6u;
             tag(text, right ? 79u : 2u, (uint8_t)(right ? i - 5u : i + 1u),
@@ -622,7 +649,7 @@ static void calibrate(void)
     g.candidateAt = ticks();
     clearSymbol();
     g.gapStage = 2u;
-    g.rssi = a->rssi_dbm();
+    g.rssi = currentRssiDbm();
     g.noiseQ8 = (int32_t)g.rssi * 256;
 
     const uint32_t start = ticks();
@@ -630,7 +657,7 @@ static void calibrate(void)
     draw(true);
     while (ticks() - start < CALIBRATE_MS) {
         a->delay_ms(SAMPLE_MS);
-        const int32_t target = (int32_t)a->rssi_dbm() * 256;
+        const int32_t target = (int32_t)currentRssiDbm() * 256;
         g.noiseQ8 += divPow2(target - g.noiseQ8, 3u);
         const uint32_t now = ticks();
         if (now - last >= DRAW_MS) {
@@ -745,7 +772,7 @@ static void handleKey(uint8_t key)
             break;
         case APP_KEY_0:
             g.speaker = !g.speaker;
-            A->audio_path(g.speaker);
+            setSpeaker(g.speaker);
             break;
         case APP_KEY_1:
             if (!reverse && g.margin < MAX_MARGIN)
@@ -760,8 +787,12 @@ static void handleKey(uint8_t key)
                 g.dotMs += SPEED_STEP_MS;
             break;
         case APP_KEY_3:
-            g.agc = !g.agc;
-            A->set_agc(g.agc);
+            if (g.hfMode)
+                A->hf_set_agc(!A->hf_agc_enabled());
+            else {
+                g.agc = !g.agc;
+                A->set_agc(g.agc);
+            }
             calibrate();
             break;
         case APP_KEY_4:
@@ -771,11 +802,13 @@ static void handleKey(uint8_t key)
             clearText();
             break;
         case APP_KEY_6:
-            if (!reverse && g.calSteps < CAL_MAX)
-                g.calSteps++;
-            else if (reverse && g.calSteps > CAL_MIN)
-                g.calSteps--;
-            configureCwRx();
+            if (!g.hfMode) {
+                if (!reverse && g.calSteps < CAL_MAX)
+                    g.calSteps++;
+                else if (reverse && g.calSteps > CAL_MIN)
+                    g.calSteps--;
+                configureCwRx();
+            }
             break;
         case APP_KEY_STAR:
             g.compact ^= 1u;
@@ -812,8 +845,16 @@ void app_main(const app_api_t *api)
     loadConfig();
     updateLimit();
     a->backlight_on();
-    g.xtalBase = a->bk_read(REG_XTAL);
-    configureCwRx();
+    g.hfMode = a->api_level >= APP_API_HF_CW &&
+        a->hf_active && a->hf_active() &&
+        a->hf_rssi_dbm && a->hf_rx_freq && a->hf_volume &&
+        a->hf_agc_enabled && a->hf_set_agc;
+    if (g.hfMode) {
+        a->hf_volume(g.speaker);
+    } else {
+        g.xtalBase = a->bk_read(REG_XTAL);
+        configureCwRx();
+    }
     calibrate();
 
     while (g.running) {
@@ -850,10 +891,14 @@ void app_main(const app_api_t *api)
         a->delay_ms(SAMPLE_MS);
     }
 
-    a->bk_write(REG_XTAL, g.xtalBase);
-    /* The loader's retune may keep its cached AGC setting, so restore the
-     * receiver's normal automatic gain explicitly before returning. */
-    a->set_agc(true);
-    a->set_af(APP_AF_MUTE);
-    a->audio_path(false);
+    if (g.hfMode) {
+        a->hf_volume(true);
+    } else {
+        a->bk_write(REG_XTAL, g.xtalBase);
+        /* The loader's retune may keep its cached AGC setting, so restore the
+         * receiver's normal automatic gain explicitly before returning. */
+        a->set_agc(true);
+        a->set_af(APP_AF_MUTE);
+        a->audio_path(false);
+    }
 }

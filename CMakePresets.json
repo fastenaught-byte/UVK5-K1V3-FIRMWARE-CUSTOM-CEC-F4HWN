@@ -178,7 +178,7 @@
                 "ENABLE_FEAT_F4HWN_FULL_WATCH": false,
                 "ENABLE_FEAT_F4HWN_OVERLAY_INFO": false,
                 "ENABLE_FEAT_F4HWN_SET_FNT": true,
-                "VERSION_STRING_2": "v7.1.5",
+                "VERSION_STRING_2": "v7.1.6",
                 "EDITION_STRING": "CECHWN",
                 "TARGET": "f4hwn.cechwn"
             }

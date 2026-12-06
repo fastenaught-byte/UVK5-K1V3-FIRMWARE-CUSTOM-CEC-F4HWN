@@ -1,4 +1,4 @@
-# CECHWN v7.1.5 for UV-K5 V3
+# CECHWN v7.1.6 for UV-K5 V3
 <img width="3000" height="4000" alt="1796577673256" src="https://github.com/user-attachments/assets/8374cfeb-c663-4ab6-812b-10128cb3e84f" />
 <img width="3000" height="4000" alt="1796577673289" src="https://github.com/user-attachments/assets/613129c2-1571-40b8-b799-11bf1d36d1b0" />
 
@@ -59,10 +59,14 @@ built for your exact radio hardware.
 - Bandwidth values cycle through `1.2`, `2.2`, `3.0`, `4.0`, `0.5` and
   `1.0` kHz. LNA cycles through attenuation `0`, `1`, `5`, `15`, `26`, then
   `AGC`.
-- `4` opens FT8 decoding for the current HF receiver frequency. The SI4735
-  stays tuned to that frequency; `EXIT` returns to the HF screen. This is
-  receive-only and does not retune or transmit through the normal VFO.
-  `1` adjusts BFO by +10 Hz where BFO adjustment is available.
+- `4` launches the HF `CW Decode` overlay in AM or SSB/CW mode. It samples the
+  SI4735 RSSI envelope and returns to the HF screen on `EXIT`; it does not
+  retune or transmit through the normal VFO. This requires `CWDecode.app`
+  version 1.3 or later (API level 5) installed in an external Apps slot. Build
+  it separately with `./compile-app.sh cwdecode`; see
+  [the CW Decode app notes](App/apps/cwdecode/README.md) for installation and
+  controls. The app is not embedded in the firmware image.
+- `1` adjusts BFO by +10 Hz where BFO adjustment is available.
 - `0` opens the HF band list. `1`–`7` select the visible row; `0` advances
   pages and closes the list after the final page. `EXIT` closes it.
 - Direct frequency entry starts with `2`, `3` or `5`–`9`; after it starts, all
@@ -76,7 +80,7 @@ built for your exact radio hardware.
   remainder with the BFO; AM rounds to the nearest 1 kHz because the SI4735
   AM tuner cannot tune in 100 Hz steps. FM entry is unchanged.
 
-See [RELEASE_NOTES.md](./RELEASE_NOTES.md) for changes in v7.1.5.
+See [RELEASE_NOTES.md](./RELEASE_NOTES.md) for changes in v7.1.6.
 
 > [!NOTE]
 > In `FM` mode, pressing either side key currently returns from the HF screen.

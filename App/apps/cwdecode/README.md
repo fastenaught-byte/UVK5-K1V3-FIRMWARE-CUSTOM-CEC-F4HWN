@@ -5,6 +5,21 @@ also uses the BK4829 USB baseband output as a product detector, with the
 receiver internally tuned 700 Hz below the displayed carrier frequency. This
 makes incoming CW audible without changing the RSSI-based decoding path.
 
+On CECHWN, API level 5 adds HF operation from the SI4735 RSSI envelope. From
+the HF screen, select AM or SSB/CW and press `4`; the app leaves the SI4735
+tuned and returns to the HF screen on `EXIT`. In this mode, `6` (BK4829 crystal
+correction) has no effect, and `0` mutes/unmutes the SI4735 output.
+
+Build and install the compatible app separately from the firmware:
+
+```sh
+./compile-app.sh cwdecode
+```
+
+Install `build/Apps/CWDecode.app` in an external Apps slot using UV Studio.
+HF launch requires app version 1.3 or later (API level 5); older installed
+versions are not launched from the HF screen.
+
 The same crystal correction as CW Keyer (`XTAL`, BK4829 `REG_3B` steps of
 0.1923 ppm, +14 steps = +2.69 ppm by default) is added to the `REG_3B` value
 found on entry and restored on exit. Without it, a radio whose synthesizer

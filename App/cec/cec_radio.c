@@ -4,6 +4,10 @@
 #include "ceccommon.h"
 #include "ui/helper.h"
 #include "ui/status.h"
+#include <string.h>
+#ifdef ENABLE_FEAT_F4HWN_OVERLAY_APPS
+#include "apps/app_overlay.h"
+#endif
 const uint16_t size_content = sizeof ssb_patch_content; // See ssb_patch_content.h
 const uint16_t cmd_0x15_size = sizeof cmd_0x15;         // Array of lines where the 0x15 command occurs in the patch content.
 
@@ -85,6 +89,79 @@ uint8_t FMFreqStep = 1;	//10
 bool disableAgc = true;
 
 uint8_t CurrentFunctinIndex = 0;	//BAND, STEP, LNA, BW, BFO
+
+static bool hfCwDecodeActive;
+
+bool CEC_Radio_HFCWIsActive(void)
+{
+	return hfCwDecodeActive;
+}
+
+int16_t CEC_Radio_HFCWRssiDbm(void)
+{
+	SI4735_getCurrentReceivedSignalQuality(0);
+	return (int16_t)SI4735_getCurrentRSSI() - 107;
+}
+
+uint32_t CEC_Radio_HFCWFrequency(void)
+{
+	return (uint32_t)SI4735_getFrequency() * 100u;
+}
+
+void CEC_Radio_HFCWSetVolume(bool on)
+{
+	SI4735_setVolume(on ? 63u : 0u);
+}
+
+bool CEC_Radio_HFCWAgcEnabled(void)
+{
+	return !disableAgc;
+}
+
+void CEC_Radio_HFCWSetAgc(bool on)
+{
+	disableAgc = !on;
+	SI4735_setAutomaticGainControl(disableAgc, currentAGCAtt);
+}
+
+#ifdef ENABLE_FEAT_F4HWN_OVERLAY_APPS
+static uint8_t CEC_Radio_LaunchHFCWDecoder(void)
+{
+	bool foundOldVersion = false;
+	for (uint8_t slot = 0; slot < APP_SLOT_COUNT; slot++)
+	{
+		app_header_t header;
+		if (APP_SlotInfo(slot, &header) != APP_OK ||
+		    strncmp(header.name, "CW Decode", APP_NAME_LEN) != 0)
+			continue;
+		if (header.api_min < APP_API_HF_CW || header.api_min > APP_API_LEVEL)
+		{
+			foundOldVersion = true;
+			continue;
+		}
+
+		hfCwDecodeActive = true;
+		const uint8_t result = APP_LaunchOverlay(slot);
+		hfCwDecodeActive = false;
+		SI4735_setVolume(63u);
+		return result;
+	}
+
+	return foundOldVersion ? APP_ERR_ABI : APP_ERR_MAGIC;
+}
+
+static void CEC_Radio_ShowHFCWError(uint8_t result)
+{
+	const char *message = result == APP_ERR_MAGIC ? "INSTALL CW DECODE APP" :
+	                      result == APP_ERR_ABI ? "UPDATE CW DECODE APP" :
+	                      "CW DECODE APP ERROR";
+	memset(gFrameBuffer, 0, sizeof(gFrameBuffer));
+	UI_PrintStringSmallNormal("HF CW DECODER", 0, 0, 2);
+	UI_PrintStringSmallNormal(message, 0, 0, 4);
+	ST7565_BlitFullScreen();
+	delay(1200);
+}
+#endif
 
 
 #define BAND_BCAST 0
@@ -1069,9 +1146,26 @@ void CEC_Radio_Work(void)
 			}
 			else if (chkKey == KEY_4)
 			{
-				const uint32_t frequency = (uint32_t)SI4735_getFrequency() *
-				                           (NowMode == MODE_FM ? 1000u : 100u);
-				DigitalModeStartHF(frequency);
+#ifdef ENABLE_FEAT_F4HWN_OVERLAY_APPS
+				if (NowMode == MODE_FM)
+				{
+					memset(gFrameBuffer, 0, sizeof(gFrameBuffer));
+					UI_PrintStringSmallNormal("CW NEEDS AM OR SSB", 0, 0, 3);
+					ST7565_BlitFullScreen();
+					delay(1000);
+				}
+				else
+				{
+					const uint8_t result = CEC_Radio_LaunchHFCWDecoder();
+					if (result != APP_OK)
+						CEC_Radio_ShowHFCWError(result);
+				}
+#else
+				memset(gFrameBuffer, 0, sizeof(gFrameBuffer));
+				UI_PrintStringSmallNormal("CW DECODER NOT BUILT", 0, 0, 3);
+				ST7565_BlitFullScreen();
+				delay(1000);
+#endif
 				gAskToSave = true;
 				isNeedKeyUpCheck = true;
 			}

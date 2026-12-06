@@ -252,6 +252,12 @@ void CECTimer0Enable(uint8_t timeerType);
 void CECTimer0Disable();
 void DigitalModeStart(uint8_t startMode);
 void DigitalModeStartHF(uint32_t frequency);
+bool CEC_Radio_HFCWIsActive(void);
+int16_t CEC_Radio_HFCWRssiDbm(void);
+uint32_t CEC_Radio_HFCWFrequency(void);
+void CEC_Radio_HFCWSetVolume(bool on);
+bool CEC_Radio_HFCWAgcEnabled(void);
+void CEC_Radio_HFCWSetAgc(bool on);
 
 //APRS
 void CEC_GPSToAPRS(char * _gpsSTR, bool _isLat);

@@ -1,5 +1,11 @@
 # CECHWN Release Notes
 
+## v7.1.6
+
+- Replaced the HF screen's `4` FT8 shortcut with the SI4735-compatible
+  `CW Decode` overlay launch. The app samples HF RSSI and leaves the HF
+  receiver tuned; a compatible API-level-5 app must be installed separately.
+
 ## v7.1.5
 
 - Updated the Apps and Multiboot banners to CECHWN.

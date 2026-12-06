@@ -55,9 +55,10 @@
  *      (deferred update of the current VFO)
  *   4  mr: memory-channel query, scan-list name and deferred selection;
  *      tx_power (the PA setting of the app's own transmissions);
- *      gps_position: fresh position supplied by a connected K5Viewer host */
+ *      gps_position: fresh position supplied by a connected K5Viewer host
+ *   5  HF SI4735 context, RSSI, frequency, volume and AGC for the CW decoder */
 #define APP_ABI_MAJOR  1u
-#define APP_API_LEVEL  4u
+#define APP_API_LEVEL  5u
 
 /* App name length in app_header_t, the name handoff() takes (API level 3). */
 #define APP_NAME_LEN    16
@@ -76,6 +77,8 @@
 #define APP_API_MEMORY 4u
 /* Minimum API level for the live K5Viewer GPS service. */
 #define APP_API_GPS    4u
+/* Minimum API level for HF CW decoding through the SI4735 receiver. */
+#define APP_API_HF_CW  5u
 
 /* KEY codes mirrored from driver/keyboard.h (enum KEY_Code_e). Kept in sync by
  * value so the app stays independent of the firmware headers. */
@@ -527,6 +530,20 @@ typedef struct app_api {
      * persisted: applications keep their own stored position as fallback. */
     bool     (*gps_position)(app_gps_position_t *out);
 
+    /* ---- API level 5: active SI4735 HF receiver ----
+     * These callbacks are non-NULL only in CEC builds. hf_active is true only
+     * while the HF screen has launched the app; otherwise the ordinary VFO
+     * callbacks above remain authoritative. HF RSSI is converted to dBm
+     * (SI4735 dBuV minus 107 dB, assuming a 50-ohm input). HF frequency uses
+     * the same 10 Hz units as rx_freq. Volume toggles the SI4735 output;
+     * AGC reads or changes the live SI4735 receiver setting. */
+    bool     (*hf_active)(void);
+    int16_t  (*hf_rssi_dbm)(void);
+    uint32_t (*hf_rx_freq)(void);
+    void     (*hf_volume)(bool on);
+    bool     (*hf_agc_enabled)(void);
+    void     (*hf_set_agc)(bool on);
+
 } app_api_t;
 
 /* Serial ports and serial_ctl state bits (API level 3). */
@@ -550,7 +567,13 @@ _Static_assert(offsetof(app_api_t, handoff) == 356u &&
                offsetof(app_api_t, mr) == 396u &&
                offsetof(app_api_t, tx_power) == 400u &&
                offsetof(app_api_t, gps_position) == 404u &&
-               sizeof(app_api_t) == 408u,
+               offsetof(app_api_t, hf_active) == 408u &&
+               offsetof(app_api_t, hf_rssi_dbm) == 412u &&
+               offsetof(app_api_t, hf_rx_freq) == 416u &&
+               offsetof(app_api_t, hf_volume) == 420u &&
+               offsetof(app_api_t, hf_agc_enabled) == 424u &&
+               offsetof(app_api_t, hf_set_agc) == 428u &&
+               sizeof(app_api_t) == 432u,
                "app_api_t is append-only: every edition shares this layout");
 
 /* Wrap-safe modular ordering for deadlines less than half a cycle-counter

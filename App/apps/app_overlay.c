@@ -56,6 +56,9 @@
 #include "helper/battery.h"
 #include "settings.h"
 #include "misc.h"   /* dBmCorrTable */
+#ifdef ENABLE_CEC
+#include "../cec/ceccommon.h"
+#endif
 #ifdef ENABLE_FEAT_F4HWN_OVERLAY_INFO
 #include "version.h"
 #include "stack_usage.h"
@@ -687,6 +690,14 @@ static void     app_audio_path(bool on){ if (on) AUDIO_AudioPathOn(); else AUDIO
 static void     app_prepare_tone(void) { BK4819_PrepareToPlayTone(true); }
 static void     app_play_tone_raw(uint16_t hz, uint16_t ms) { BK4819_PlayToneRaw(hz, ms); }
 static uint32_t app_rx_freq(void)      { return gRxVfo->pRX->Frequency; }
+#ifdef ENABLE_CEC
+static bool     app_hf_active(void)    { return CEC_Radio_HFCWIsActive(); }
+static int16_t  app_hf_rssi_dbm(void)  { return CEC_Radio_HFCWRssiDbm(); }
+static uint32_t app_hf_rx_freq(void)   { return CEC_Radio_HFCWFrequency(); }
+static void     app_hf_volume(bool on) { CEC_Radio_HFCWSetVolume(on); }
+static bool     app_hf_agc_enabled(void) { return CEC_Radio_HFCWAgcEnabled(); }
+static void     app_hf_set_agc(bool on) { CEC_Radio_HFCWSetAgc(on); }
+#endif
 
 /* ---- v2 config (deferred, flash-backed) ----
  * Stored per app slot in the header sector, just after the 64-byte header. cfg_load
@@ -1536,6 +1547,14 @@ static const app_api_t app_api = {
     .mr                  = app_mr,
     .tx_power            = app_tx_power,
     .gps_position        = app_gps_position,
+#ifdef ENABLE_CEC
+    .hf_active           = app_hf_active,
+    .hf_rssi_dbm         = app_hf_rssi_dbm,
+    .hf_rx_freq          = app_hf_rx_freq,
+    .hf_volume           = app_hf_volume,
+    .hf_agc_enabled      = app_hf_agc_enabled,
+    .hf_set_agc          = app_hf_set_agc,
+#endif
 };
 
 /* Hand-off guards: a chain of apps that hand off to each other for ever (a
