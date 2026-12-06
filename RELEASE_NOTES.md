@@ -3,7 +3,8 @@
 ## v7.1.7
 
 - Shifted the HF SSB/CW frequency display left and repositioned its labels so
-  the additional 100 Hz digit fits without overlap.
+  the additional 100 Hz digit fits without overlap. The `*` step selector now
+  tracks the shifted digits and can select the final 100 Hz digit for tuning.
 
 ## v7.1.6
 

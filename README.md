@@ -41,7 +41,8 @@ built for your exact radio hardware.
 - From the normal VFO screen, press `0` to enter HF. Press `EXIT` on the HF
   screen to save and return.
 - `MENU` cycles the highlighted field: `BND` → `STP` → `LNA` → `BW` → `BFO`.
-- `UP` / `DOWN` tune by the selected step. `*` selects the previous step.
+- `UP` / `DOWN` tune by the selected step. `*` selects the previous step; in
+  SSB/CW it also selects the final 100 Hz digit, which `UP` / `DOWN` adjust.
 - Short `F` toggles `FM`/`AM`; in sideband modes it cycles `LSB` → `USB` → `CW`
   → `LSB`. Hold `F` for about 1.2 seconds to switch `FM`/`AM` to `USB`, or
   sideband/CW to `AM`.

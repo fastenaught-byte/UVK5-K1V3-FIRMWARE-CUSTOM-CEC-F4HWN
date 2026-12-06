@@ -29,6 +29,7 @@ uint8_t HF_DualVol = 63;
 int currentBFO = 0;
 uint8_t currentBFOStep = 10;
 static uint8_t gFrequencyEntryFineDigit;
+static bool gFrequencyFineStepSelected;
 
 
 /*
@@ -345,6 +346,7 @@ void CEC_Radio_DrawScreen(void)
 	uint8_t dispStep =  0;
 
 	uint16_t tmpFreq = SI4735_getFrequency();
+	const bool isSideband = NowMode >= 2u;
 	gAskToSave	= false;
 	if (NowMode == 0)	//FMSI47
 	{
@@ -421,7 +423,10 @@ void CEC_Radio_DrawScreen(void)
 		sprintf(tmpLnaStr, "ATT %2d", currentAGCAtt);
 	}
 
-	sprintf(tmpBuff, "%s %4uKhz %s %3sK",bandTypeName,  currentStep, tmpLnaStr, bandwitdth[bandwidthIdx] );
+	if (isSideband && gFrequencyFineStepSelected)
+		sprintf(tmpBuff, "%s 100Hz %s %3sK", bandTypeName, tmpLnaStr, bandwitdth[bandwidthIdx]);
+	else
+		sprintf(tmpBuff, "%s %4uKhz %s %3sK", bandTypeName, currentStep, tmpLnaStr, bandwitdth[bandwidthIdx]);
     CEC_DisplaySmallest(tmpBuff, 3, 1, true, true);
     CEC_DisplaySmallest("H0.5", 107, 1, true, true);
     CEC_ReverseScreen(gStatusLine, sizeof(gStatusLine));
@@ -453,12 +458,11 @@ void CEC_Radio_DrawScreen(void)
 	sprintf(tmpBuff, freqFormat,
 	        tmpFreq / freqScaleDiv, (tmpFreq) % freqScaleDiv,
 	        gFrequencyEntryFineDigit);
-	const bool isSideband = NowMode >= 2u;
 	UI_DisplayFrequency(tmpBuff, isSideband ? 7u : 20u, 1, false);
 	if (isSideband)
 	{
-		CEC_DisplaySmallest("Mhz", 101, 17, false, true);
-		CEC_DisplaySmallest(modeName[NowMode], 114, 17, false, true);
+		CEC_DisplaySmallest("Mhz", 102, 17, false, true);
+		CEC_DisplaySmallest(modeName[NowMode], 115, 17, false, true);
 	}
 	else
 	{
@@ -498,6 +502,9 @@ void CEC_Radio_DrawScreen(void)
 			break;
 	}
 
+	if (isSideband)
+		drawStepUnderLineX = gFrequencyFineStepSelected ? 88u :
+		                     (uint8_t)(drawStepUnderLineX - 13u);
 
 	//else
 	//	drawStepUnderLineX = 30;
@@ -546,8 +553,10 @@ void CEC_Radio_DrawScreen(void)
 	}
 	else if (CurrentFunctinIndex == 1)
 	{
-		//STEP
-		sprintf(tmpBuff, "STEP:%5dKhz", currentStep);
+		if (isSideband && gFrequencyFineStepSelected)
+			sprintf(tmpBuff, "STEP:100Hz");
+		else
+			sprintf(tmpBuff, "STEP:%5dKhz", currentStep);
     	UI_PrintStringSmallNormal(tmpBuff, 0, 0, 6);
 	}
 	else if (CurrentFunctinIndex == 2)
@@ -609,7 +618,16 @@ void SetSI4735ChangeStep(uint8_t isIncrease)
 		nowStep = SSBFreqStep;
 
 
-	if (isIncrease == 1)	//Increase
+	if (NowMode >= 2u && isIncrease <= 1u && gFrequencyFineStepSelected)
+	{
+		gFrequencyFineStepSelected = false;
+		nowStep = isIncrease == 1u ? 0u : 6u;
+	}
+	else if (NowMode >= 2u && isIncrease == 0u && nowStep == 0u)
+	{
+		gFrequencyFineStepSelected = true;
+	}
+	else if (isIncrease == 1)	//Increase
 	{
 		if (++nowStep > 6)
 			nowStep = 0;
@@ -744,11 +762,47 @@ void SetSSBConfig()
 		SI4735_setSBBSidebandCutoffFilter(1);
 }
 
+static void CEC_Radio_AdjustFineFrequency(bool increase)
+{
+	uint16_t frequency = SI4735_getFrequency();
+	if (increase)
+	{
+		if (frequency >= AMBAND_FREQ_HIGH)
+			return;
+		if (gFrequencyEntryFineDigit == 9u)
+		{
+			frequency++;
+			gFrequencyEntryFineDigit = 0;
+			SI4735_setFrequency(frequency);
+		}
+		else
+			gFrequencyEntryFineDigit++;
+	}
+	else
+	{
+		if (gFrequencyEntryFineDigit == 0u)
+		{
+			if (frequency <= AMBAND_FREQ_LOW)
+				return;
+			frequency--;
+			gFrequencyEntryFineDigit = 9u;
+			SI4735_setFrequency(frequency);
+		}
+		else
+			gFrequencyEntryFineDigit--;
+	}
+
+	CurrentAMFreq = frequency;
+	SetSSBConfig();
+	gAskToSave = true;
+}
+
 void SetSI4735Mode(uint8_t newMode)
 {
 	//SendMixSignal();
 	if (newMode != NowMode) {
 		gFrequencyEntryFineDigit = 0;
+		gFrequencyFineStepSelected = false;
 	}
 
 	if (newMode == 0)	//FM
@@ -1144,9 +1198,19 @@ void CEC_Radio_Work(void)
 				isNeedKeyUpCheck = true;
 			}
 			else if (chkKey == KEY_UP)
-				SI4735_frequencyUp();
+			{
+				if (NowMode >= 2u && gFrequencyFineStepSelected)
+					CEC_Radio_AdjustFineFrequency(true);
+				else
+					SI4735_frequencyUp();
+			}
 			else if (chkKey == KEY_DOWN)
-				SI4735_frequencyDown();
+			{
+				if (NowMode >= 2u && gFrequencyFineStepSelected)
+					CEC_Radio_AdjustFineFrequency(false);
+				else
+					SI4735_frequencyDown();
+			}
 			else if (chkKey == KEY_STAR)
 			{
 				SetSI4735ChangeStep(0);
