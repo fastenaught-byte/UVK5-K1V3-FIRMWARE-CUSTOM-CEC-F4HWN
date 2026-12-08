@@ -30,6 +30,7 @@ int currentBFO = 0;
 uint8_t currentBFOStep = 10;
 static uint8_t gFrequencyEntryFineDigit;
 static bool gFrequencyFineStepSelected;
+static bool hfScanning;
 
 
 /*
@@ -77,6 +78,7 @@ const char modeName [5][4] = {"FM", "AM", "LSB", "USB", "CW"};	//CW IS USB AND S
 #define MODE_LSB 2
 #define MODE_USB 3
 #define MODE_CW  4
+#define HF_SCAN_STEP_KHZ 15u
 #define CEC_GREEN_LED_SIGNAL_THRESHOLD_DBUV 34u
 
 uint8_t NowMode = 0;	//0:FM, 1:AM, 2:LSB, 3:USB, 4: CW (USB - 1KHz)
@@ -428,7 +430,7 @@ void CEC_Radio_DrawScreen(void)
 	else
 		sprintf(tmpBuff, "%s %4uKhz %s %3sK", bandTypeName, currentStep, tmpLnaStr, bandwitdth[bandwidthIdx]);
     CEC_DisplaySmallest(tmpBuff, 3, 1, true, true);
-    CEC_DisplaySmallest("H0.5", 107, 1, true, true);
+    CEC_DisplaySmallest(hfScanning ? "SCAN" : "H0.5", 107, 1, true, true);
     CEC_ReverseScreen(gStatusLine, sizeof(gStatusLine));
     ST7565_BlitStatusLine();
 
@@ -985,6 +987,7 @@ void CEC_Radio_Work(void)
     //DRAW MAIN SCREEN 
 	uint16_t refreshCount = 0;
 	uint8_t keyPressTime = 0;
+	hfScanning = false;
 
 	WaitMomentDisplay();
 
@@ -1080,7 +1083,13 @@ void CEC_Radio_Work(void)
 				chkKey == KEY_1 && NowMode != MODE_FM && CurrentFunctinIndex != 4;
 			BACKLIGHT_TurnOn();
 
-			if (chkKey == KEY_MENU)
+			if (chkKey == KEY_PTT && NowMode != MODE_FM)
+			{
+				hfScanning = !hfScanning;
+				gAskToSave = true;
+				isNeedKeyUpCheck = true;
+			}
+			else if (chkKey == KEY_MENU)
 			{
 				if (++CurrentFunctinIndex > 4)
 					CurrentFunctinIndex = 0;
@@ -1544,6 +1553,21 @@ void CEC_Radio_Work(void)
 			refreshCount = 0;
 			gAskToSave = true;	//Redraw
 		}	//end of key invalid check
+
+		if (NowMode == MODE_FM)
+			hfScanning = false;
+
+		if (hfScanning)
+		{
+			uint16_t frequency = SI4735_getFrequency();
+			frequency = frequency > AMBAND_FREQ_HIGH - HF_SCAN_STEP_KHZ
+				? AMBAND_FREQ_LOW
+				: (uint16_t)(frequency + HF_SCAN_STEP_KHZ);
+			SI4735_setFrequency(frequency);
+			CurrentAMFreq = frequency;
+			gFrequencyEntryFineDigit = 0;
+			gAskToSave = true;
+		}
 
 		if (++refreshCount > 3000)
 		{

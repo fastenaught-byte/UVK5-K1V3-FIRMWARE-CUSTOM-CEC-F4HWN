@@ -362,8 +362,14 @@ void UI_DisplayStatus()
     // PTT indicator
     if(!gAirCopyBootMode) {
         UI_PrintStatusText(gSetting_set_ptt_session ? "OP" : "CL",
-                           (uint8_t)x, line);
+                           (uint8_t)(x - 13u), line);
+#ifdef ENABLE_CEC
+        if (gScreenToDisplay == DISPLAY_MAIN)
+            UI_PrintStatusText("CECHWN", (uint8_t)(x + 4u), line);
+        x1 = x + 34u;
+#else
         x1 = x + sizeof(gFontPttClassic) + 1u;
+#endif
     }
     x += sizeof(gFontPttClassic) + 5u;
 #endif

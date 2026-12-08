@@ -2453,11 +2453,8 @@ void UI_DisplayMain(void)
     if (!isMainOnly())
     {
         // Framebuffer row 27 maps to display row 35, between the VFO panes.
-        for (uint8_t x = 0; x < LCD_WIDTH; x += 7u)
-        {
-            for (uint8_t dot = 0; dot < 5u && x + dot < LCD_WIDTH; dot++)
-                UI_DrawPixelBuffer(gFrameBuffer, x + dot, 27u, true);
-        }
+        for (uint8_t x = 1; x < LCD_WIDTH; x += 3u)
+            UI_DrawPixelBuffer(gFrameBuffer, x, 27u, true);
     }
 #endif
 

@@ -1,5 +1,11 @@
 # CECHWN Release Notes
 
+## v7.1.8
+
+- Added PTT-controlled HF scanning in 15 kHz steps.
+- Added the CECHWN label beside the PTT-mode indicator on the Main VFO screen.
+- Refined the separator between the dual-VFO panes as evenly spaced dots.
+
 ## v7.1.7
 
 - Shifted the HF SSB/CW frequency display left and repositioned its labels so
